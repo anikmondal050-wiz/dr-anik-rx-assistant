@@ -1570,6 +1570,58 @@
                     .replace(/^_+|_+$/g, '') || 'Patient';
                 const fileName = `Rx_${patientName}.png`;
 
+                // Native Capacitor APK: save directly to Android Downloads via MediaStore.
+                // This path does not request broad storage permissions on Android 10+.
+                if (window.AndroidRxSaver &&
+                    typeof window.AndroidRxSaver.savePrescriptionPng === 'function') {
+                    const base64Png = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const dataUrl = String(reader.result || '');
+                            const comma = dataUrl.indexOf(',');
+                            if (comma < 0) reject(new Error('Could not encode the PNG image.'));
+                            else resolve(dataUrl.slice(comma + 1));
+                        };
+                        reader.onerror = () => reject(new Error('Could not read the generated PNG.'));
+                        reader.readAsDataURL(blob);
+                    });
+
+                    const nativeResult = window.AndroidRxSaver.savePrescriptionPng(base64Png, fileName);
+                    if (typeof nativeResult !== 'string' || !nativeResult.startsWith('OK:')) {
+                        throw new Error(
+                            typeof nativeResult === 'string'
+                                ? nativeResult.replace(/^ERROR:?/, '').trim()
+                                : 'Android could not save the prescription image.'
+                        );
+                    }
+
+                    let nativeResultBox = document.getElementById('rx-image-download-result');
+                    if (!nativeResultBox) {
+                        nativeResultBox = document.createElement('div');
+                        nativeResultBox.id = 'rx-image-download-result';
+                        nativeResultBox.style.cssText = [
+                            'margin-top:12px',
+                            'padding:14px',
+                            'border:1px solid rgba(16,185,129,.55)',
+                            'border-radius:12px',
+                            'background:#0f172a',
+                            'color:#f8fafc',
+                            'text-align:center'
+                        ].join(';');
+                        if (saveButton) saveButton.insertAdjacentElement('afterend', nativeResultBox);
+                        else document.getElementById('rx-preview').appendChild(nativeResultBox);
+                    }
+                    nativeResultBox.innerHTML = `
+                        <div style="font-weight:700;margin-bottom:6px;color:#34d399">✓ Prescription image saved successfully</div>
+                        <div style="font-size:12px;color:#cbd5e1">
+                            ${fileName}<br>Location: Downloads/DrAnikRx/
+                        </div>
+                    `;
+                    nativeResultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    if (saveButton) saveButton.textContent = 'Saved to Downloads';
+                    return;
+                }
+
                 // Keep the object URL alive while the user chooses Download or Open.
                 if (window.__rxPrescriptionImageUrl) {
                     URL.revokeObjectURL(window.__rxPrescriptionImageUrl);
