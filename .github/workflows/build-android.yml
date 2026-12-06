@@ -35,6 +35,9 @@ jobs:
       - name: Sync web application
         run: npx cap sync android
 
+      - name: Install permission-free Android prescription saver
+        run: node scripts/apply-android-download.mjs
+
       - name: Apply custom app icon
         run: node scripts/apply-android-icon.mjs
 
