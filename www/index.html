@@ -1964,90 +1964,590 @@
             if (swRunning) return;
             swStartTime = performance.now() - swElapsed;
             swRunning = true;
-            swTimer = setInterval(updateSwDisplay, 10);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dr. Anik Rx Assistant - Clinical & Medical Suite</title>
+    <!-- Include html2canvas for Prescription Image Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --cobalt: #3498db;
+            --cobalt-hover: #2980b9;
+            --slate-bg: #0f172a;
+            --card-bg: #1e293b;
+            --card-border: rgba(255, 255, 255, 0.08);
+            --input-bg: #0f172a;
+            --cream-page: #fffdf5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --A4-width: 794px;
+            --A4-height: 1123px;
         }
 
-        function pauseTimer() {
-            if (!swRunning) return;
-            clearInterval(swTimer);
-            swElapsed = performance.now() - swStartTime;
-            document.getElementById("sw-display").textContent = formatSwTime(swElapsed);
-            swRunning = false;
+        * { 
+            box-sizing: border-box; 
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
         }
 
-        function resetTimer() {
-            clearInterval(swTimer);
-            swRunning = false;
-            swElapsed = 0;
-            swLapCount = 0;
-            document.getElementById("sw-display").textContent = "00:00:00.00";
-            document.getElementById("sw-laps").innerHTML = "";
+        body { 
+            background: var(--slate-bg); 
+            color: var(--text-main); 
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
-        function recordLap() {
-            if (!swRunning) return;
-            swLapCount++;
-            const li = document.createElement("li");
-            li.innerHTML = `<span>Lap ${swLapCount}</span><span>${formatSwTime(performance.now() - swStartTime)}</span>`;
-            document.getElementById("sw-laps").prepend(li);
+        /* Top Banner Ticker */
+        .top-ticker {
+            background: linear-gradient(90deg, #1e3a8a, #0284c7, #0f766e);
+            color: white;
+            padding: 6px 0;
+            font-size: 11px;
+            font-weight: 700;
+            overflow: hidden;
+            white-space: nowrap;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .ticker-content {
+            display: inline-block;
+            animation: scrollText 25s linear infinite;
+        }
+        @keyframes scrollText {
+            from { transform: translateX(100%); }
+            to { transform: translateX(-100%); }
         }
 
+        /* Main Header Navigation */
+        .app-header {
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid var(--card-border);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 15px;
+        }
+        .brand-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .brand-title span { color: #fff; }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            scrollbar-width: none;
+        }
+        .nav-tabs::-webkit-scrollbar { display: none; }
+
+        .nav-btn {
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-btn:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .nav-btn.active {
+            color: #fff;
+            background: var(--cobalt);
+            box-shadow: 0 2px 10px rgba(52, 152, 219, 0.4);
+        }
+
+        /* App Main Content Area */
+        .app-content {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px 15px;
+        }
+
+        .view-panel {
+            display: none;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .view-panel.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Generic Card Styling */
+        .card { 
+            background: var(--card-bg); 
+            border-radius: 16px; 
+            padding: 22px; 
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3); 
+            margin-bottom: 20px;
+            border: 1px solid var(--card-border);
+        }
+        .card h2, .card h3 { 
+            margin-bottom: 15px; 
+            font-size: 16px; 
+            color: #38bdf8; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .field-label, label { 
+            display: block; 
+            font-size: 11px; 
+            font-weight: 700; 
+            color: var(--text-muted); 
+            margin-bottom: 6px; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+        }
+        
+        input, textarea, select {
+            width: 100%; 
+            border: 1px solid rgba(255,255,255,0.15); 
+            border-radius: 10px; 
+            padding: 12px;
+            font-size: 14px; 
+            background: var(--input-bg); 
+            color: #fff;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+            transition: all 0.3s; 
+            margin-bottom: 15px;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none; 
+            border-color: var(--cobalt);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.4);
+            background: #1e293b;
+        }
+
+        .btn { 
+            width: 100%; 
+            padding: 14px; 
+            border: none; 
+            border-radius: 10px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: all 0.2s;
+            text-transform: uppercase; 
+            font-size: 12px;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .btn-primary { 
+            background: linear-gradient(135deg, #0284c7, #0369a1); 
+            color: white; 
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3); 
+        }
+        .btn-primary:hover { background: linear-gradient(135deg, #0369a1, #075985); }
+        .btn-ghost { background: #334155; color: #e2e8f0; margin-top: 5px; }
+        .btn-ghost:hover { background: #475569; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+
+        /* Grid Utilities */
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        @media(max-width: 768px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
 
         /* -------------------------------------------------------------
-           8. CALCULATOR LOGIC
+           HOME HUB STYLES
         ------------------------------------------------------------- */
-        let calcExpr = "";
-
-        function calcUpdate() {
-            document.getElementById("calc-display").value = calcExpr || "0";
+        .hero-banner {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .hero-banner::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(56,189,248,0.08) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .hero-title { font-size: 28px; font-weight: 900; color: #fff; margin-bottom: 10px; }
+        .hero-subtitle { font-size: 14px; color: var(--text-muted); max-width: 600px; margin: 0 auto 20px auto; }
+        
+        .developer-card {
+            background: linear-gradient(135deg, #0284c7, #1e3a8a);
+            border-radius: 16px;
+            padding: 20px;
+            color: #fff;
+            box-shadow: 0 8px 25px rgba(2, 132, 199, 0.3);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .dev-avatar {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            flex-shrink: 0;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+        .dev-info h3 { margin: 0 0 4px 0; color: #fff; font-size: 18px; text-transform: none; }
+        .dev-info p { font-size: 13px; opacity: 0.9; margin: 2px 0; }
+        .dev-badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 6px;
+            text-transform: uppercase;
         }
 
-        function calcAppend(val) {
-            if (document.getElementById("calc-display").value === "Error") calcExpr = "";
-            if ("+-*/".includes(val) && "+-*/".includes(calcExpr.slice(-1))) {
-                calcExpr = calcExpr.slice(0, -1);
-            }
-            calcExpr += val;
-            calcUpdate();
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
         }
-
-        function calcClear() { calcExpr = ""; calcUpdate(); }
-
-        function calcDel() { calcExpr = calcExpr.slice(0, -1); calcUpdate(); }
-
-        function calcCompute() {
-            try {
-                if (!calcExpr || !/^[0-9+\-*/.() ]+$/.test(calcExpr)) return;
-                const result = Function('"use strict"; return (' + calcExpr + ')')();
-                if (!Number.isFinite(result)) throw new Error();
-                calcExpr = String(Number(result.toPrecision(12)));
-                calcUpdate();
-            } catch {
-                calcExpr = "";
-                document.getElementById("calc-display").value = "Error";
-            }
+        .tool-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
-
-        function calcPercent() {
-            if (!calcExpr) return;
-            const match = calcExpr.match(/(\d+\.?\d*)$/);
-            if (match) {
-                calcExpr = calcExpr.slice(0, -match[0].length) + String(Number(match[0]) / 100);
-                calcUpdate();
-            }
+        .tool-card:hover {
+            transform: translateY(-4px);
+            border-color: #38bdf8;
+            box-shadow: 0 10px 25px rgba(56, 189, 248, 0.15);
         }
-
+        .tool-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+            background: rgba(255,255,255,0.05);
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+        }
+        .tool-card h4 { font-size: 16px; color: #f8fafc; margin-bottom: 6px; }
+        .tool-card p { font-size: 12px; color: var(--text-muted); line-height: 1.4; margin-bottom: 15px; }
+        .tool-action { font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; }
 
         /* -------------------------------------------------------------
-           INIT & EVENT LISTENERS
+           1. PRESCRIPTION GENERATOR STYLES
         ------------------------------------------------------------- */
-        window.onload = () => {
-            // Init Rx doctor profile if saved
-            if(rxDb.prof.n) {
-                if(document.getElementById('doc-n')) document.getElementById('doc-n').value = rxDb.prof.n;
-                if(document.getElementById('doc-d')) document.getElementById('doc-d').value = rxDb.prof.d;
-                if(document.getElementById('doc-s')) document.getElementById('doc-s').value = rxDb.prof.s;
-                if(document.getElementById('doc-r')) document.getElementById('doc-r').value = rxDb.prof.r;
+        .rx-subnav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            background: rgba(0,0,0,0.2);
+            padding: 6px;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+        .rx-subbtn {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 11px;
+            font-weight: 700;
+            background: transparent;
+            color: var(--text-muted);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .rx-subbtn.active {
+            background: var(--cobalt);
+            color: #fff;
+        }
+
+        .drug-row { 
+            display: grid; 
+            grid-template-columns: 2fr 1fr 1fr; 
+            gap: 8px; 
+            margin-bottom: 10px; 
+            padding: 10px; 
+            background: rgba(0,0,0,0.25); 
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .drug-row input { margin-bottom: 0; font-size: 12px; padding: 8px; }
+
+        .A4-outer-scroll {
+            width: 100%; 
+            overflow-x: auto; 
+            background: #111; 
+            padding: 20px 0;
+            display: flex; 
+            justify-content: center;
+            border-radius: 14px;
+        }
+
+        #prescription-pad {
+            background: var(--cream-page);
+            width: var(--A4-width);
+            height: var(--A4-height);
+            padding: 50px 45px;
+            display: flex;
+            flex-direction: column;
+            color: #1a202c;
+            flex-shrink: 0;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        @media (max-width: 820px) {
+            .A4-outer-scroll { justify-content: flex-start; padding: 10px; height: 520px; overflow-y: auto; }
+            #prescription-pad { transform: scale(0.42); transform-origin: top left; margin-bottom: -650px; }
+        }
+
+        .header-box { border-bottom: 3px solid #000; padding-bottom: 15px; margin-bottom: 15px; }
+        .dr-name { font-size: 26px; font-weight: 900; margin: 0; color: #000; }
+        .dr-details { font-size: 13px; margin-top: 2px; color: #2d3748; }
+        
+        .patient-bar { 
+            display: flex; 
+            justify-content: space-between; 
+            border-bottom: 1px solid #000;
+            padding: 10px 0; 
+            font-size: 13px; 
+            margin-bottom: 25px;
+            color: #000;
+        }
+
+        .main-layout { display: grid; grid-template-columns: 210px 1fr; gap: 25px; flex-grow: 1; }
+        .clinical-side { border-right: 1px solid #cbd5e1; padding-right: 12px; }
+        .clinical-side h4 { font-size: 11px; color: #0284c7; text-transform: uppercase; margin: 15px 0 5px 0; border-bottom: 1px solid #e2e8f0; }
+        .side-text { font-size: 12px; line-height: 1.4; white-space: pre-wrap; color: #334155; }
+
+        .rx-symbol { font-size: 44px; font-family: 'Georgia', serif; font-weight: bold; margin-bottom: 15px; color: #000; }
+        .med-entry { margin-bottom: 12px; }
+        .med-entry .title { font-weight: 800; font-size: 15px; color: #000; }
+        .med-entry .dose { font-size: 13px; padding-left: 15px; color: #475569; }
+
+        .footer-info { margin-top: auto; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+
+        /* -------------------------------------------------------------
+           2. PEDIATRIC FLUID CALCULATOR STYLES
+        ------------------------------------------------------------- */
+        .results-box {
+            background: rgba(14, 165, 233, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 15px;
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .result-card {
+            background: rgba(15, 23, 42, 0.6);
+            padding: 12px;
+            border-radius: 10px;
+            border-left: 4px solid #38bdf8;
+        }
+        .result-card span { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+        .result-card strong { font-size: 18px; color: #38bdf8; word-break: break-all; }
+
+        .warning-box {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: #fbbf24;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-top: 15px;
+        }
+        .warning-box ul { margin-left: 20px; }
+
+        .error-box {
+            display: none;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+
+        /* -------------------------------------------------------------
+           3. BURN CALCULATOR STYLES
+        ------------------------------------------------------------- */
+        .regions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        .region-item {
+            background: rgba(0,0,0,0.2);
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .region-item label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            cursor: pointer;
+            color: #fff;
+            text-transform: none;
+            font-size: 13px;
+        }
+        .region-item input { width: 18px; height: 18px; margin: 0; }
+        .region-item small { color: var(--text-muted); margin-left: 28px; display: block; font-size: 11px; }
+
+        .big-stat {
+            font-size: 32px;
+            color: #ef4444;
+            font-weight: 900;
+            text-align: center;
+            padding: 10px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            font-size: 13px;
+        }
+        .result-row:last-child { border: none; }
+        .result-row .val { font-weight: bold; color: #ef4444; }
+
+        /* -------------------------------------------------------------
+           4. EDD CALCULATOR STYLES
+        ------------------------------------------------------------- */
+        .edd-result-card {
+            display: none;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 15px;
+        }
+
+        /* -------------------------------------------------------------
+           5. eGFR CALCULATOR STYLES
+        ------------------------------------------------------------- */
+        .egfr-result-card {
+            display: none;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 15px;
+        }
+
+        /* -------------------------------------------------------------
+           6. BSA & FLUID RESTRICTION STYLES
+        ------------------------------------------------------------- */
+        .bsa-result-card {
+            display: none;
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 15px;
+        }
+
+        /* -------------------------------------------------------------
+           7. STOPWATCH STYLES
+        ------------------------------------------------------------- */
+        .stopwatch-display {
+            font-size: clamp(36px, 10vw, 56px);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: #38bdf8;
+            text-align: center;
+            margin: 20px 0;
+            letter-spacing: 1px;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+        }
+        .lap-list {
+            list-style: none;
+            max-height: 180px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        .lap-list li {
+            padding: 10px 14px;
+            margin-bottom: 6px;
+            background: rgba(0,0,0,0.25);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-variant-numeric: tabular
+ document.getElementById('doc-r').value = rxDb.prof.r;
                 if(document.getElementById('doc-c')) document.getElementById('doc-c').value = rxDb.prof.c;
             }
             populateSelect();
