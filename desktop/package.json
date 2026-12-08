@@ -1,0 +1,49 @@
+{
+  "name": "dr-anik-rx-guide-windows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dr. Anik Rx Guide Windows desktop application",
+  "main": "main.cjs",
+  "scripts": {
+    "make-icon": "node scripts/make-icon.cjs",
+    "build:win": "npm run make-icon && electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^37.2.6",
+    "electron-builder": "^26.0.12",
+    "png-to-ico": "^2.1.0",
+    "sharp": "^0.34.3"
+  },
+  "build": {
+    "appId": "com.dranik.rxguide.desktop",
+    "productName": "Dr. Anik Rx Guide",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../www",
+        "to": "www",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": ["nsis"],
+      "icon": "build/icon.ico",
+      "artifactName": "Dr-Anik-Rx-Guide-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Dr. Anik Rx Guide"
+    }
+  }
+}
